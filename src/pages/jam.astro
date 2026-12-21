@@ -1,0 +1,146 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Приглашение в Jam-комнату"
+  description="Присоединяйся к совместному прослушиванию музыки в Yandex Music Genesis."
+>
+  <section class="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-5 py-16">
+    <div class="w-full rounded-3xl border border-white/10 bg-white/[0.04] p-7 text-center shadow-2xl backdrop-blur-xl">
+      <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent)]/20 text-[var(--accent)]">
+        <svg viewBox="0 0 24 24" class="h-6 w-6 fill-current" aria-hidden="true">
+          <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+        </svg>
+      </div>
+
+      <p class="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
+        Genesis Jam
+      </p>
+      <h1 id="jam-title" class="mt-2 text-2xl font-black tracking-tight text-white">
+        Приглашение в комнату
+      </h1>
+      <p id="jam-meta" class="mt-1.5 text-sm text-white/60">
+        Загружаем информацию о комнате...
+      </p>
+
+      <div id="jam-code-box" class="mt-5 inline-flex items-center gap-3 rounded-2xl border border-white/10 bg-black/35 px-5 py-2.5">
+        <span id="jam-code" class="font-mono text-2xl font-black tracking-[0.2em] text-white">
+          ------
+        </span>
+      </div>
+
+      <div id="jam-track" class="mt-5 hidden items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-left">
+        <img id="jam-track-cover" src="" alt="" class="h-12 w-12 rounded-xl object-cover" />
+        <div class="min-w-0 flex-1">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-white/45">
+            Сейчас играет
+          </div>
+          <div id="jam-track-title" class="truncate text-sm font-bold text-white"></div>
+          <div id="jam-track-artist" class="truncate text-xs text-white/60"></div>
+        </div>
+      </div>
+
+      <div class="mt-6 flex flex-col gap-2.5 sm:flex-row">
+        <a
+          id="jam-open-btn"
+          href="ymgenesis://jam/"
+          class="flex-1 rounded-2xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-black transition hover:opacity-90"
+        >
+          Открыть в Genesis
+        </a>
+        <button
+          id="jam-copy-btn"
+          type="button"
+          class="rounded-2xl border border-white/15 bg-white/[0.06] px-5 py-3 text-sm font-bold text-white transition hover:bg-white/[0.1]"
+        >
+          Скопировать код
+        </button>
+      </div>
+
+      <p class="mt-5 text-xs text-white/45">
+        Нет приложения?
+        <a href="/download" class="font-semibold text-[var(--accent)] underline underline-offset-4">
+          Скачать Genesis для Windows и Android
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <script>
+    const MODE_LABELS: Record<string, string> = {
+      radio: "Радио",
+      party: "Вечеринка",
+      round_robin: "По очереди",
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const rawCode = (params.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    const pin = (params.get("pin") || "").trim();
+
+    const codeEl = document.getElementById("jam-code");
+    const titleEl = document.getElementById("jam-title");
+    const metaEl = document.getElementById("jam-meta");
+    const openBtn = document.getElementById("jam-open-btn") as HTMLAnchorElement | null;
+    const copyBtn = document.getElementById("jam-copy-btn") as HTMLButtonElement | null;
+    const trackBox = document.getElementById("jam-track");
+    const trackCover = document.getElementById("jam-track-cover") as HTMLImageElement | null;
+    const trackTitle = document.getElementById("jam-track-title");
+    const trackArtist = document.getElementById("jam-track-artist");
+
+    if (rawCode.length < 4) {
+      if (metaEl) metaEl.textContent = "Код комнаты не указан в ссылке.";
+      if (openBtn) openBtn.classList.add("pointer-events-none", "opacity-40");
+    } else {
+      if (codeEl) codeEl.textContent = rawCode;
+      const deepLink = `ymgenesis://jam/${rawCode}${pin ? `?pin=${encodeURIComponent(pin)}` : ""}`;
+      if (openBtn) openBtn.href = deepLink;
+
+      copyBtn?.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(rawCode);
+          if (copyBtn) copyBtn.textContent = "Скопировано!";
+          setTimeout(() => {
+            if (copyBtn) copyBtn.textContent = "Скопировать код";
+          }, 1800);
+        } catch {
+          // ignore
+        }
+      });
+
+      fetch(`https://genesis-room-server.rozkoc9.workers.dev/api/rooms/${rawCode}/preview`)
+        .then(async (res) => {
+          if (!res.ok) throw new Error("not_found");
+          return res.json();
+        })
+        .then((data) => {
+          const room = data?.room;
+          if (!room) throw new Error("not_found");
+          if (titleEl) titleEl.textContent = room.title || `Jam · ${rawCode}`;
+          const modeLabel = MODE_LABELS[room.mode] || "Вечеринка";
+          if (metaEl) {
+            metaEl.textContent = `${room.hostName} · ${modeLabel} · ${room.memberCount}/${room.maxMembers} уч.${room.hasPin ? " · Требуется PIN" : ""}`;
+          }
+          if (room.currentTrack && trackBox && trackTitle && trackArtist) {
+            trackBox.classList.remove("hidden");
+            trackBox.classList.add("flex");
+            trackTitle.textContent = room.currentTrack.title;
+            trackArtist.textContent = room.currentTrack.artist || "";
+            if (trackCover) {
+              if (room.currentTrack.coverUrl) {
+                trackCover.src = room.currentTrack.coverUrl;
+                trackCover.classList.remove("hidden");
+              } else {
+                trackCover.classList.add("hidden");
+              }
+            }
+          }
+        })
+        .catch(() => {
+          if (metaEl) {
+            metaEl.textContent = "Комната сейчас неактивна или уже закрыта хостом.";
+          }
+        });
+    }
+  </script>
+</BaseLayout>
