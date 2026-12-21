@@ -1,0 +1,78 @@
+---
+import { getCollection } from "astro:content";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import { DocsSearchDialog, type SearchDocItem } from "../components/DocsSearchDialog";
+import { SITE } from "../config/site";
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = `${SITE.name} — ${SITE.tagline}`,
+  description = SITE.description,
+} = Astro.props;
+
+const sectionLabels: Record<string, string> = Object.fromEntries(
+  SITE.docsSections.map((s) => [s.id, s.label])
+);
+
+const allDocs = await getCollection("docs");
+const searchItems: SearchDocItem[] = allDocs
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((entry) => ({
+    slug: entry.id,
+    title: entry.data.title,
+    description: entry.data.description,
+    section: entry.data.section,
+    sectionLabel: sectionLabels[entry.data.section] ?? entry.data.section,
+    headings: [],
+  }));
+---
+
+<!doctype html>
+<html lang="ru" data-theme="obsidian">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d0f14" />
+    <link rel="icon" type="image/svg+xml" href="/GenesisWaveIco.svg" />
+    <link rel="apple-touch-icon" href="/GenesisWaveIco.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="/GenesisIcon.png" />
+
+    <script is:inline>
+      try {
+        var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+        if (nav && nav.type === "reload" && location.hash) {
+          history.replaceState(null, "", location.pathname + location.search);
+          history.scrollRestoration = "manual";
+          window.scrollTo(0, 0);
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="flex min-h-screen flex-col bg-bg text-fg">
+    <SiteHeader />
+    <div class="flex-1">
+      <slot />
+    </div>
+    <SiteFooter />
+    <DocsSearchDialog client:idle items={searchItems} />
+  </body>
+</html>

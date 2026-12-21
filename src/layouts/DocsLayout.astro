@@ -1,0 +1,214 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "./BaseLayout.astro";
+import { SITE } from "../config/site";
+
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  section: string;
+  currentSlug: string;
+  headings: Heading[];
+  badge?: string;
+}
+
+const { title, description, section, currentSlug, headings, badge } = Astro.props;
+
+const allDocs = await getCollection("docs");
+const orderedSections = SITE.docsSections.map((sec) => ({
+  ...sec,
+  items: allDocs
+    .filter((d) => d.data.section === sec.id)
+    .sort((a, b) => a.data.order - b.data.order),
+}));
+
+const flatDocs = orderedSections.flatMap((s) => s.items);
+const currentIndex = flatDocs.findIndex((d) => d.id === currentSlug);
+const prevDoc = currentIndex > 0 ? flatDocs[currentIndex - 1] : null;
+const nextDoc = currentIndex >= 0 && currentIndex < flatDocs.length - 1 ? flatDocs[currentIndex + 1] : null;
+const sectionLabel = SITE.docsSections.find((s) => s.id === section)?.label ?? section;
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+<BaseLayout title={`${title} — Документация ${SITE.name}`} description={description}>
+  <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <!-- Mobile sidebar toggle -->
+    <div class="mb-6 flex items-center justify-between lg:hidden">
+      <a href="/docs" class="text-xs font-semibold text-muted hover:text-fg">← Документация</a>
+      <button
+        type="button"
+        id="docs-mobile-nav-btn"
+        aria-expanded="false"
+        aria-controls="docs-sidebar"
+        class="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-fg"
+      >
+        Разделы
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)_210px] lg:gap-10">
+      <!-- Left Sidebar -->
+      <aside
+        id="docs-sidebar"
+        class="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-2"
+      >
+        <nav aria-label="Навигация по документации" class="space-y-6">
+          {
+            orderedSections.map((sec) => (
+              <div>
+                <h2 class="mb-2 px-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-subtle">
+                  {sec.label}
+                </h2>
+                <ul class="space-y-0.5">
+                  {sec.items.map((item) => {
+                    const active = item.id === currentSlug;
+                    return (
+                      <li>
+                        <a
+                          href={`/docs/${item.id}`}
+                          aria-current={active ? "page" : undefined}
+                          class:list={[
+                            "flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
+                            active
+                              ? "bg-active font-semibold text-fg"
+                              : "text-muted hover:bg-hover hover:text-fg",
+                          ]}
+                        >
+                          <span class="truncate">{item.data.title}</span>
+                          {item.data.badge && (
+                            <span class="shrink-0 rounded bg-hover px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-muted">
+                              {item.data.badge}
+                            </span>
+                          )}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))
+          }
+        </nav>
+      </aside>
+
+      <!-- Main Article -->
+      <main class="min-w-0">
+        <!-- Breadcrumbs -->
+        <div class="mb-4 flex flex-wrap items-center gap-2 text-xs text-subtle">
+          <a href="/docs" class="hover:text-fg">Документация</a>
+          <span>/</span>
+          <span>{sectionLabel}</span>
+          {badge && (
+            <span class="rounded-full bg-cover-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-fg">
+              {badge}
+            </span>
+          )}
+        </div>
+
+        <article class="docs-prose">
+          <slot />
+        </article>
+
+        <!-- Prev / Next -->
+        {(prevDoc || nextDoc) && (
+          <nav
+            aria-label="Соседние статьи"
+            class="mt-12 grid gap-3 border-t border-border/70 pt-6 sm:grid-cols-2"
+          >
+            {prevDoc ? (
+              <a
+                href={`/docs/${prevDoc.id}`}
+                class="glass-panel flex flex-col rounded-2xl p-4 transition-colors hover:border-border-strong"
+              >
+                <span class="text-[11px] font-medium text-subtle">← Предыдущая</span>
+                <span class="mt-1 text-sm font-bold text-fg">{prevDoc.data.title}</span>
+              </a>
+            ) : (
+              <div />
+            )}
+            {nextDoc && (
+              <a
+                href={`/docs/${nextDoc.id}`}
+                class="glass-panel flex flex-col items-end rounded-2xl p-4 text-right transition-colors hover:border-border-strong"
+              >
+                <span class="text-[11px] font-medium text-subtle">Следующая →</span>
+                <span class="mt-1 text-sm font-bold text-fg">{nextDoc.data.title}</span>
+              </a>
+            )}
+          </nav>
+        )}
+      </main>
+
+      <!-- Right TOC -->
+      <aside class="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto">
+        {tocHeadings.length > 0 && (
+          <div>
+            <h2 class="mb-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-subtle">
+              На этой странице
+            </h2>
+            <ul class="space-y-1.5 border-l border-border/70 pl-3 text-xs">
+              {tocHeadings.map((h) => (
+                <li class:list={[h.depth === 3 && "pl-2.5"]}>
+                  <a
+                    href={`#${h.slug}`}
+                    class="block leading-snug text-muted transition-colors hover:text-fg"
+                  >
+                    {h.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // Mobile docs sidebar toggle
+    const navBtn = document.getElementById("docs-mobile-nav-btn");
+    const sidebar = document.getElementById("docs-sidebar");
+    if (navBtn && sidebar) {
+      navBtn.addEventListener("click", () => {
+        const isHidden = sidebar.classList.contains("hidden");
+        sidebar.classList.toggle("hidden", !isHidden);
+        navBtn.setAttribute("aria-expanded", String(isHidden));
+      });
+    }
+
+    // Add copy buttons to all code blocks inside .docs-prose
+    document.querySelectorAll(".docs-prose pre").forEach((pre) => {
+      if (pre.parentElement?.classList.contains("code-block-wrap")) return;
+      const wrap = document.createElement("div");
+      wrap.className = "code-block-wrap";
+      pre.parentNode?.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "code-copy-btn";
+      btn.textContent = "Копировать";
+      btn.addEventListener("click", async () => {
+        const text = pre.textContent ?? "";
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "Скопировано";
+          btn.setAttribute("data-copied", "true");
+          setTimeout(() => {
+            btn.textContent = "Копировать";
+            btn.removeAttribute("data-copied");
+          }, 1800);
+        } catch {
+          btn.textContent = "Ошибка";
+        }
+      });
+      wrap.appendChild(btn);
+    });
+  </script>
+</BaseLayout>

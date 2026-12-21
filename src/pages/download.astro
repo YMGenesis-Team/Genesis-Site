@@ -1,0 +1,51 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { ReleaseDownloader } from "../components/download/ReleaseDownloader";
+import { AccentPaletteBar } from "../components/AccentPaletteBar";
+import { SITE } from "../config/site";
+---
+
+<BaseLayout
+  title={`Скачать — ${SITE.name}`}
+  description="Компактная загрузка Yandex Music Genesis для Windows и Android. Автоопределение ОС, каналы Stable и Alpha, проверка SHA-256."
+>
+  <main class="relative isolate flex min-h-[calc(100svh-4rem)] flex-col items-center justify-center px-4 py-14 sm:px-6 lg:px-8">
+    <!-- Subtle dynamic ambient glow reacting to accent -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 -z-10"
+      style={{
+        background:
+          "radial-gradient(ellipse 52% 46% at 50% 42%, rgba(var(--cover-rgb), 0.18) 0%, rgba(var(--cover-rgb-2), 0.06) 50%, transparent 78%)",
+      }}
+    />
+
+    <div class="mb-6 flex justify-center">
+      <AccentPaletteBar client:load compact />
+    </div>
+
+    <ReleaseDownloader client:load />
+
+    <!-- Minimal collapsible details (native <details>, zero clutter) -->
+    <div class="mt-10 grid w-full max-w-xl gap-3 sm:grid-cols-2">
+      <details class="glass-panel group rounded-2xl p-4 text-xs text-muted">
+        <summary class="cursor-pointer list-none font-semibold text-fg">
+          Windows · SmartScreen и требования
+        </summary>
+        <p class="mt-2.5 leading-relaxed">
+          Windows 10/11 (x64) и WebView2 (ставится автоматически). При предупреждении SmartScreen нажмите{" "}
+          <strong>«Подробнее» → «Выполнить в любом случае»</strong>.
+        </p>
+      </details>
+
+      <details class="glass-panel group rounded-2xl p-4 text-xs text-muted">
+        <summary class="cursor-pointer list-none font-semibold text-fg">
+          Android · APK и требования
+        </summary>
+        <p class="mt-2.5 leading-relaxed">
+          Android 8.0+ (arm64-v8a), поддержка Android Auto и фонового сервиса. Разрешите установку из неизвестных источников для браузера.
+        </p>
+      </details>
+    </div>
+  </main>
+</BaseLayout>

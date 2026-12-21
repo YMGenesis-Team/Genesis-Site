@@ -1,0 +1,31 @@
+---
+import fs from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { ChangelogFeed } from "../components/changelog/ChangelogFeed";
+import { parseChangelog } from "../utils/changelog";
+import { SITE } from "../config/site";
+
+const changelogPath = path.resolve(process.cwd(), "src/data/changelog.md");
+const rawChangelog = fs.readFileSync(changelogPath, "utf-8");
+const releases = parseChangelog(rawChangelog);
+---
+
+<BaseLayout
+  title={`История изменений — ${SITE.name}`}
+  description="Полный список изменений стабильных и тестовых (Alpha) релизов Yandex Music Genesis."
+>
+  <main class="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
+    <header class="mb-10 max-w-2xl">
+      <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-subtle">Релизы</p>
+      <h1 class="mt-2 font-display text-3xl font-extrabold tracking-tight text-fg sm:text-5xl">
+        История изменений
+      </h1>
+      <p class="mt-3 text-sm leading-relaxed text-muted">
+        Лента обновлений Yandex Music Genesis с разделением на стабильные и тестовые (Alpha) сборки.
+      </p>
+    </header>
+
+    <ChangelogFeed client:load releases={releases} />
+  </main>
+</BaseLayout>
