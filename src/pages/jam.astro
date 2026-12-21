@@ -73,10 +73,6 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       party: "Вечеринка",
       round_robin: "По очереди",
     };
-    const LISTENING_LABELS: Record<string, string> = {
-      remote: "Синхронно",
-      in_person: "У хоста",
-    };
 
     const params = new URLSearchParams(window.location.search);
     const rawCode = (params.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
@@ -122,9 +118,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           if (!room) throw new Error("not_found");
           if (titleEl) titleEl.textContent = room.title || `Jam · ${rawCode}`;
           const modeLabel = MODE_LABELS[room.mode] || "Вечеринка";
-          const listenLabel = LISTENING_LABELS[room.listeningMode] || "Синхронно";
           if (metaEl) {
-            metaEl.textContent = `${room.hostName} · ${listenLabel} · ${modeLabel} · ${room.memberCount}/${room.maxMembers} уч.${room.hasPin ? " · Требуется PIN" : ""}`;
+            metaEl.textContent = `${room.hostName} · ${modeLabel} · ${room.memberCount}/${room.maxMembers} уч.${room.hasPin ? " · Требуется PIN" : ""}`;
           }
           if (room.currentTrack && trackBox && trackTitle && trackArtist) {
             trackBox.classList.remove("hidden");
