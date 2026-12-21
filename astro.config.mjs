@@ -3,7 +3,7 @@ import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  site: "https://genesis-music.vercel.app",
+  site: "https://genesis.ikuza.space",
   integrations: [react()],
   vite: {
     plugins: [tailwindcss()],

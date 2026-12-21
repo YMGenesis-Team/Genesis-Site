@@ -4,7 +4,7 @@ export const SITE = {
   tagline: "Яндекс Музыка в новом измерении",
   description:
     "Независимый клиент Яндекс Музыки для Windows и Android с 3D-визуализацией «Моей волны», 10-полосным эквалайзером, Ynison, Jam-комнатами, Android Auto и системой аддонов API v1.",
-  url: "https://genesis-music.vercel.app",
+  url: "https://genesis.ikuza.space",
   github: {
     owner: "YMGenesis-Team",
     repo: "Genesis-App",
