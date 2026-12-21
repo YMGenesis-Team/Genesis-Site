@@ -224,7 +224,7 @@ export function ReleaseDownloader() {
             }
             target={primaryAsset ? undefined : "_blank"}
             rel={primaryAsset ? undefined : "noopener noreferrer"}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-accent px-4 text-xs font-bold text-accent-fg shadow-lg transition-transform hover:scale-[1.01] active:scale-[0.99] sm:gap-2.5 sm:px-6 sm:text-sm"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-accent px-4 text-xs font-bold text-accent-fg shadow-lg transition-opacity hover:opacity-90 active:opacity-80 sm:gap-2.5 sm:px-6 sm:text-sm"
           >
             {platform === "windows" ? (
               <WindowsLogo className="h-5 w-5" weight="fill" aria-hidden="true" />

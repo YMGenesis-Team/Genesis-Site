@@ -384,7 +384,7 @@ export function RealGenesisApp() {
                     <button
                       type="button"
                       onClick={() => setIsPlaying((p) => !p)}
-                      className="transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98]"
+                      className="transition-opacity duration-200 hover:opacity-85 active:opacity-75"
                     >
                       <h2 className="font-display text-4xl font-extrabold tracking-tight text-fg sm:text-5xl">
                         Моя волна

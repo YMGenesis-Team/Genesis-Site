@@ -40,7 +40,7 @@ export function AiPromptBar() {
           type="button"
           onClick={handleCopyPrompt}
           disabled={status === "loading"}
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-5 text-xs font-bold text-accent-fg transition-transform hover:scale-[1.02] disabled:opacity-60"
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-5 text-xs font-bold text-accent-fg transition-opacity hover:opacity-90 active:opacity-80 disabled:opacity-60"
         >
           {status === "copied" ? (
             <>
