@@ -1,0 +1,88 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Авторизация Genius — Genesis"
+  description="Завершение привязки аккаунта Genius к приложению Yandex Music Genesis."
+>
+  <section class="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-5 py-16">
+    <div class="w-full rounded-3xl border border-white/10 bg-white/[0.04] p-7 text-center shadow-2xl backdrop-blur-xl">
+      <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent)]/15 text-[var(--accent)]">
+        <svg viewBox="0 0 24 24" class="h-6 w-6 fill-none stroke-current" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a9 9 0 1 0 8.5 12H13" />
+          <path d="M20.5 15v6" />
+        </svg>
+      </div>
+
+      <p class="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
+        Genesis · Genius
+      </p>
+      <h1 id="genius-title" class="mt-2 text-2xl font-black tracking-tight text-white">
+        Завершаем авторизацию...
+      </h1>
+      <p id="genius-desc" class="mt-2 text-sm text-white/60">
+        Возвращаем вас в приложение Genesis. Если окно не открылось автоматически, нажмите кнопку ниже.
+      </p>
+
+      <div class="mt-6 flex flex-col gap-2.5 sm:flex-row">
+        <a
+          id="genius-open-btn"
+          href="ymgenesis://addon/genius/oauth"
+          class="flex-1 rounded-2xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-black transition hover:opacity-90"
+        >
+          Открыть Genesis
+        </a>
+        <a
+          href="/"
+          class="rounded-2xl border border-white/15 bg-white/[0.06] px-5 py-3 text-sm font-bold text-white transition hover:bg-white/[0.1]"
+        >
+          На главную
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const queryParams = new URLSearchParams(window.location.search);
+
+    const accessToken = hashParams.get("access_token") || queryParams.get("access_token") || "";
+    const state = hashParams.get("state") || queryParams.get("state") || "";
+    const error = queryParams.get("error") || hashParams.get("error") || "";
+    const errorDescription =
+      queryParams.get("error_description") || hashParams.get("error_description") || "";
+
+    const titleEl = document.getElementById("genius-title");
+    const descEl = document.getElementById("genius-desc");
+    const openBtn = document.getElementById("genius-open-btn") as HTMLAnchorElement | null;
+
+    if (error) {
+      if (titleEl) titleEl.textContent = "Авторизация отменена";
+      if (descEl) {
+        descEl.textContent =
+          errorDescription || "Доступ к аккаунту Genius не был подтверждён. Вы можете закрыть эту вкладку.";
+      }
+      const deep = new URLSearchParams({ error });
+      if (state) deep.set("state", state);
+      if (openBtn) openBtn.href = `ymgenesis://addon/genius/oauth?${deep.toString()}`;
+    } else if (accessToken) {
+      const deep = new URLSearchParams({ access_token: accessToken });
+      if (state) deep.set("state", state);
+      const deepUrl = `ymgenesis://addon/genius/oauth?${deep.toString()}`;
+      if (openBtn) openBtn.href = deepUrl;
+      if (titleEl) titleEl.textContent = "Аккаунт Genius привязан";
+      if (descEl) {
+        descEl.textContent =
+          "Перенаправляем в Genesis. Если приложение не открылось автоматически, нажмите «Открыть Genesis».";
+      }
+      window.location.href = deepUrl;
+    } else {
+      if (titleEl) titleEl.textContent = "Токен не получен";
+      if (descEl) {
+        descEl.textContent =
+          "Откройте страницу авторизации заново из настроек аддона Genius в приложении Genesis.";
+      }
+    }
+  </script>
+</BaseLayout>
