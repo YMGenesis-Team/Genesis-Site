@@ -1,0 +1,20 @@
+name: "Идея по улучшению сайта"
+description: "Новые разделы, улучшение навигации, превью или подачи контента"
+title: "[Идея] "
+labels: ["идея", "на проверке"]
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "Ваше предложение"
+      placeholder: "Что стоит добавить или улучшить на сайте?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: benefit
+    attributes:
+      label: "Чем это поможет пользователям?"
+      placeholder: "Коротко опишите пользу или сценарий."
+    validations:
+      required: true

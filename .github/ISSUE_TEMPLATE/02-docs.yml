@@ -1,0 +1,32 @@
+name: "Правка или дополнение документации"
+description: "Устаревшая инструкция, опечатка или не хватает раздела в /docs"
+title: "[Доки] "
+labels: ["документация", "на проверке"]
+body:
+  - type: dropdown
+    id: section
+    attributes:
+      label: "Раздел документации"
+      options:
+        - "Пользователям"
+        - "Разработка аддонов"
+        - "Сообщество"
+        - "Другое"
+    validations:
+      required: true
+
+  - type: input
+    id: url
+    attributes:
+      label: "Страница или ссылка"
+      placeholder: "Например: https://genesis.ikuza.space/docs/..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: "Что устарело или чего не хватает?"
+      placeholder: "Опишите, что стоит поправить, дополнить или переписать."
+    validations:
+      required: true
