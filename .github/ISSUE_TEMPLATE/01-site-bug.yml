@@ -20,7 +20,7 @@ body:
     id: env
     attributes:
       label: "Устройство и браузер"
-      placeholder: "Например: Windows 11, Chrome 131 / iPhone, Safari"
+      placeholder: "Например: Windows 11, Chrome 131 / Linux, Firefox / iPhone, Safari"
     validations:
       required: true
 

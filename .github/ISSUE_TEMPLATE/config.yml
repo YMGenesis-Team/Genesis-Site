@@ -5,4 +5,4 @@ contact_links:
     about: "Загрузки, интерактивное превью, документация и список изменений."
   - name: "Проблемы с самим приложением Genesis"
     url: "https://github.com/YMGenesis-Team/Genesis-App/issues/new/choose"
-    about: "Если ошибка в клиенте для Windows или Android, а не на сайте — откройте тикет в Genesis-App."
+    about: "Если ошибка в клиенте для Windows, Linux или Android, а не на сайте — откройте тикет в Genesis-App."
