@@ -7,31 +7,31 @@ import { SITE } from "../config/site";
 const capabilities = [
   {
     title: "Ynison, Cast и передача потока",
-    desc: "Живая синхронизация между ПК и телефоном, управление очередью и перенос воспроизведения в один клик.",
+    desc: "Живая синхронизация между Windows, Linux, Android и Яндекс Станциями, управление очередью и перенос воспроизведения.",
     tag: "Multi-Device",
     span: "lg:col-span-2",
   },
   {
-    title: "Jam-комнаты",
-    desc: "Совместное прослушивание с общей очередью. Гости подключаются бесплатно по коду.",
+    title: "Jam-комнаты 2.0",
+    desc: "Режимы «Радио», «Вечеринка» и «По очереди». Гости подключаются бесплатно по коду, ссылке или QR.",
     tag: "Realtime",
     span: "",
   },
   {
-    title: "Android Auto и «Режим авто»",
-    desc: "MediaBrowserService для экрана автомобиля, крупные кнопки и автозапуск по Bluetooth.",
+    title: "Android Auto и виджеты",
+    desc: "MediaBrowserService для экрана автомобиля, «Режим авто» по Bluetooth и виджеты с Material You.",
     tag: "Auto",
     span: "",
   },
   {
-    title: "Статистика и P2P-синхронизация",
-    desc: "Тепловая карта активности как на GitHub, графики по часам и обмен статистикой между устройствами.",
+    title: "Статистика и Genesis Wrapped",
+    desc: "Учёт реального времени прослушивания, периоды, тепловая карта активности и P2P-синхронизация между устройствами.",
     tag: "Stats · P2P",
     span: "",
   },
   {
-    title: "Эко-режим и 2K / 4K scaling",
-    desc: "Автоснижение нагрузки WebGL на батарее и пропорциональное масштабирование интерфейса на QHD/4K.",
+    title: "Живые фоны и конструктор",
+    desc: "Живой фон «Жидкий хром», прогрессбар «Спектр», визуальный конструктор «Сейчас играет» и эко-режим.",
     tag: "Performance",
     span: "",
   },
@@ -58,7 +58,7 @@ const manifestSnippet = `{
     <div class="relative z-10 mx-auto flex max-w-4xl flex-col items-center text-center">
       <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-border-strong bg-bg/55 px-3.5 py-1.5 text-[11px] font-semibold text-muted backdrop-blur-md">
         <span class="h-1.5 w-1.5 rounded-full bg-cover" />
-        Windows 10/11 · Android · Open Source · Addon API v1
+        Windows · Linux · Android · Open Source · Addon API v1
       </div>
 
       <h1 class="font-display text-3xl font-extrabold leading-[1.1] tracking-tight text-fg sm:text-5xl lg:text-6xl">
@@ -66,8 +66,8 @@ const manifestSnippet = `{
       </h1>
 
       <p class="mt-5 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
-        Тёмный smoked-glass клиент на Tauri v2 и Rust. Аудио-реактивная 3D-волна, 10-полосный
-        эквалайзер, синхронизация Ynison, Jam-комнаты, Android Auto и песочница аддонов.
+        Клиент Яндекс Музыки для Windows, Linux и Android на Tauri v2 и Rust.
+        3D-волна, живой фон «Жидкий хром», эквалайзер, Ynison, Jam-комнаты 2.0, Android Auto и аддоны .gaddon.
       </p>
 
       <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -215,7 +215,7 @@ const manifestSnippet = `{
         Готовы попробовать Genesis?
       </h2>
       <p class="mx-auto mt-3 max-w-lg text-sm text-muted">
-        Один клик до актуальной сборки для Windows или Android. Проверка SHA-256 и выбор Stable / Alpha.
+        Актуальная сборка для Windows, Linux или Android. Проверка SHA-256 и выбор Stable / Alpha.
       </p>
       <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
         <a
@@ -229,6 +229,14 @@ const manifestSnippet = `{
           class="inline-flex h-11 items-center rounded-full border border-border-strong bg-bg/45 px-6 text-xs font-semibold text-fg transition-colors hover:bg-hover"
         >
           История изменений
+        </a>
+        <a
+          href={SITE.donateUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex h-11 items-center rounded-full border border-border-strong bg-bg/45 px-6 text-xs font-semibold text-fg transition-colors hover:bg-hover"
+        >
+          Поддержать проект
         </a>
       </div>
     </div>

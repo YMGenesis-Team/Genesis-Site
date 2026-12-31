@@ -4,7 +4,7 @@ import {
   ArrowSquareOut,
   Check,
   Copy,
-  DownloadSimple,
+  LinuxLogo,
   ShieldCheck,
   WarningCircle,
   WindowsLogo,
@@ -28,10 +28,32 @@ interface GitHubRelease {
 }
 
 type Channel = "stable" | "alpha";
-type Platform = "windows" | "android";
+type Platform = "windows" | "linux" | "android";
+type LinuxFormat = "appimage" | "deb" | "rpm";
 
 const CACHE_KEY = "genesis_releases_cache_v1";
 const CACHE_TTL_MS = 5 * 60 * 1000;
+
+const LINUX_FORMATS: { id: LinuxFormat; label: string; ext: string; fallback: string }[] = [
+  {
+    id: "appimage",
+    label: "AppImage",
+    ext: ".appimage",
+    fallback: "yandex-music-genesis-linux-x86_64.AppImage",
+  },
+  {
+    id: "deb",
+    label: ".deb",
+    ext: ".deb",
+    fallback: "yandex-music-genesis-linux-amd64.deb",
+  },
+  {
+    id: "rpm",
+    label: ".rpm",
+    ext: ".rpm",
+    fallback: "yandex-music-genesis-linux-x86_64.rpm",
+  },
+];
 
 function formatBytes(bytes: number): string {
   if (!bytes) return "—";
@@ -52,16 +74,22 @@ function formatDate(iso: string): string {
 
 function detectPlatform(): Platform {
   if (typeof navigator === "undefined") return "windows";
-  return navigator.userAgent.toLowerCase().includes("android") ? "android" : "windows";
+  const ua = navigator.userAgent.toLowerCase();
+  const plat = (navigator.platform ?? "").toLowerCase();
+  if (ua.includes("android")) return "android";
+  if (ua.includes("linux") || plat.includes("linux")) return "linux";
+  return "windows";
 }
 
 function findAsset(release: GitHubRelease | null, ext: string): GitHubAsset | null {
   if (!release) return null;
-  return release.assets.find((a) => a.name.toLowerCase().endsWith(ext)) ?? null;
+  const target = ext.toLowerCase();
+  return release.assets.find((a) => a.name.toLowerCase().endsWith(target)) ?? null;
 }
 
 export function ReleaseDownloader() {
   const [platform, setPlatform] = useState<Platform>("windows");
+  const [linuxFormat, setLinuxFormat] = useState<LinuxFormat>("appimage");
   const [channel, setChannel] = useState<Channel>("stable");
   const [releases, setReleases] = useState<GitHubRelease[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,12 +146,19 @@ export function ReleaseDownloader() {
     return filtered[0] ?? null;
   }, [releases, channel]);
 
-  const primaryAsset = findAsset(currentRelease, platform === "windows" ? ".exe" : ".apk");
-  const primarySha = findAsset(currentRelease, platform === "windows" ? ".exe.sha256" : ".apk.sha256");
+  const linuxMeta = LINUX_FORMATS.find((f) => f.id === linuxFormat) ?? LINUX_FORMATS[0];
+
+  const assetExt =
+    platform === "windows" ? ".exe" : platform === "linux" ? linuxMeta.ext : ".apk";
   const fallbackName =
-    platform === "windows" ? "yandex-music-genesis-setup.exe" : "yandex-music-genesis-signed.apk";
-  const otherPlatform: Platform = platform === "windows" ? "android" : "windows";
-  const otherAsset = findAsset(currentRelease, otherPlatform === "windows" ? ".exe" : ".apk");
+    platform === "windows"
+      ? "yandex-music-genesis-setup.exe"
+      : platform === "linux"
+        ? linuxMeta.fallback
+        : "yandex-music-genesis-signed.apk";
+
+  const primaryAsset = findAsset(currentRelease, assetExt);
+  const primarySha = findAsset(currentRelease, `${assetExt}.sha256`);
 
   const shaCommand =
     platform === "windows"
@@ -140,16 +175,22 @@ export function ReleaseDownloader() {
     }
   };
 
+  const platformLabel =
+    platform === "windows"
+      ? "Windows"
+      : platform === "linux"
+        ? `Linux (${linuxMeta.label})`
+        : "Android";
+
   return (
     <div className="mx-auto w-full max-w-xl">
-      {/* Compact Raycast / Linear-style Spotlight Card */}
       <div className="glass-panel-elevated relative overflow-hidden rounded-3xl p-6 shadow-[0_36px_110px_rgba(0,0,0,0.68)] sm:p-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full bg-cover opacity-45 blur-3xl transition-colors duration-300"
         />
 
-        {/* Top row: Brand + Channel Toggle */}
+        {/* Brand + Channel Toggle */}
         <div className="relative flex flex-col items-center text-center">
           <img
             src="/GenesisWaveIco.svg"
@@ -170,7 +211,6 @@ export function ReleaseDownloader() {
                 : "Прямая загрузка с GitHub Releases"}
           </p>
 
-          {/* Animated segmented Stable / Alpha toggle */}
           <div className="mt-5 inline-grid grid-cols-2 rounded-full border border-border bg-bg/60 p-1 backdrop-blur-md">
             <button
               type="button"
@@ -215,8 +255,75 @@ export function ReleaseDownloader() {
           </div>
         )}
 
-        {/* Primary OS-Smart Download Button */}
-        <div className="relative mt-6">
+        {/* 3-Platform Selector */}
+        <div className="relative mt-6 grid grid-cols-3 gap-1 rounded-2xl border border-border bg-bg/50 p-1">
+          <button
+            type="button"
+            onClick={() => setPlatform("windows")}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition-colors ${
+              platform === "windows"
+                ? "bg-active text-fg shadow-sm"
+                : "text-muted hover:text-fg"
+            }`}
+          >
+            <WindowsLogo className="h-4 w-4 shrink-0" weight="fill" aria-hidden="true" />
+            <span>Windows</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPlatform("linux")}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition-colors ${
+              platform === "linux"
+                ? "bg-active text-fg shadow-sm"
+                : "text-muted hover:text-fg"
+            }`}
+          >
+            <LinuxLogo className="h-4 w-4 shrink-0" weight="fill" aria-hidden="true" />
+            <span>Linux</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPlatform("android")}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition-colors ${
+              platform === "android"
+                ? "bg-active text-fg shadow-sm"
+                : "text-muted hover:text-fg"
+            }`}
+          >
+            <AndroidLogo className="h-4 w-4 shrink-0" weight="fill" aria-hidden="true" />
+            <span>Android</span>
+          </button>
+        </div>
+
+        {/* Linux Format Switcher */}
+        {platform === "linux" && (
+          <div className="relative mt-3 grid grid-cols-3 gap-1.5">
+            {LINUX_FORMATS.map((fmt) => {
+              const asset = findAsset(currentRelease, fmt.ext);
+              const active = linuxFormat === fmt.id;
+              return (
+                <button
+                  key={fmt.id}
+                  type="button"
+                  onClick={() => setLinuxFormat(fmt.id)}
+                  className={`flex flex-col items-center rounded-xl border px-2 py-2 text-xs transition-colors ${
+                    active
+                      ? "border-border-strong bg-active/80 text-fg"
+                      : "border-border bg-bg/40 text-muted hover:border-border-strong hover:text-fg"
+                  }`}
+                >
+                  <span className="font-semibold">{fmt.label}</span>
+                  <span className="mt-0.5 font-mono text-[10px] text-subtle">
+                    {asset ? formatBytes(asset.size) : "—"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Primary Download Button */}
+        <div className="relative mt-4">
           <a
             href={
               primaryAsset?.browser_download_url ??
@@ -226,15 +333,19 @@ export function ReleaseDownloader() {
             rel={primaryAsset ? undefined : "noopener noreferrer"}
             className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-accent px-4 text-xs font-bold text-accent-fg shadow-lg transition-opacity hover:opacity-90 active:opacity-80 sm:gap-2.5 sm:px-6 sm:text-sm"
           >
-            {platform === "windows" ? (
+            {platform === "windows" && (
               <WindowsLogo className="h-5 w-5" weight="fill" aria-hidden="true" />
-            ) : (
+            )}
+            {platform === "linux" && (
+              <LinuxLogo className="h-5 w-5" weight="fill" aria-hidden="true" />
+            )}
+            {platform === "android" && (
               <AndroidLogo className="h-5 w-5" weight="fill" aria-hidden="true" />
             )}
             <span>
               {primaryAsset
-                ? `Скачать для ${platform === "windows" ? "Windows" : "Android"}`
-                : `Открыть релиз для ${platform === "windows" ? "Windows" : "Android"}`}
+                ? `Скачать для ${platformLabel}`
+                : `Открыть релиз для ${platformLabel}`}
             </span>
             {primaryAsset && (
               <span className="ml-1 shrink-0 whitespace-nowrap rounded-md bg-accent-fg/12 px-2 py-0.5 font-mono text-[11px] font-semibold">
@@ -275,31 +386,18 @@ export function ReleaseDownloader() {
               </button>
             </div>
           </div>
-        </div>
 
-        {/* Secondary Platform Switcher Bar */}
-        <div className="relative mt-6 flex items-center justify-between gap-3 border-t border-border/60 pt-5">
-          <button
-            type="button"
-            onClick={() => setPlatform(otherPlatform)}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-muted transition-colors hover:text-fg"
-          >
-            {otherPlatform === "windows" ? (
-              <WindowsLogo className="h-4 w-4" weight="fill" aria-hidden="true" />
-            ) : (
-              <AndroidLogo className="h-4 w-4" weight="fill" aria-hidden="true" />
-            )}
-            Нужна версия для {otherPlatform === "windows" ? "Windows (.exe)" : "Android (.apk)"}?
-          </button>
-
-          {otherAsset && (
-            <a
-              href={otherAsset.browser_download_url}
-              className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-border bg-bg/50 px-3 py-1 text-[11px] font-semibold text-fg transition-colors hover:bg-hover"
-            >
-              <DownloadSimple className="h-3.5 w-3.5" aria-hidden="true" />
-              {formatBytes(otherAsset.size)}
-            </a>
+          {platform === "linux" && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-[11px] leading-relaxed text-fg/90">
+              <WarningCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+              <span>
+                Для стабильной работы нужен <strong>WebKitGTK 2.52</strong> или новее (AppImage
+                тоже использует системную библиотеку). Проверка:{" "}
+                <code className="rounded bg-bg/60 px-1 py-0.5 font-mono text-[10px]">
+                  pkg-config --modversion webkit2gtk-4.1
+                </code>
+              </span>
+            </div>
           )}
         </div>
       </div>
