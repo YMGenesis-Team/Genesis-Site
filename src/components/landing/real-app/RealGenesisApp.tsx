@@ -153,7 +153,7 @@ export function RealGenesisApp() {
               }`}
             >
               <Desktop className="h-3.5 w-3.5" aria-hidden="true" />
-              Windows
+              ПК
             </button>
             <button
               type="button"
@@ -163,7 +163,7 @@ export function RealGenesisApp() {
               }`}
             >
               <DeviceMobile className="h-3.5 w-3.5" aria-hidden="true" />
-              Android
+              Телефон
             </button>
           </div>
 

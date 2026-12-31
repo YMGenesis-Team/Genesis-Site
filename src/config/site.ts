@@ -3,7 +3,7 @@ export const SITE = {
   shortName: "GENESIS",
   tagline: "Яндекс Музыка в новом измерении",
   description:
-    "Независимый клиент Яндекс Музыки для Windows, Linux и Android с 3D-визуализацией «Моей волны», эквалайзером, Ynison, Jam-комнатами 2.0, Android Auto и системой аддонов API v1.",
+    "Независимый клиент Яндекс Музыки для ПК (Windows, Linux) и телефона (Android) с 3D-визуализацией «Моей волны», эквалайзером, Ynison, Jam-комнатами 2.0, Android Auto и системой аддонов API v1.",
   url: "https://genesis.ikuza.space",
   donateUrl: "https://app.lava.top/ymgenesis?tabId=donate",
   github: {

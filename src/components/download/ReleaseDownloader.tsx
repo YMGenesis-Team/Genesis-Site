@@ -4,6 +4,8 @@ import {
   ArrowSquareOut,
   Check,
   Copy,
+  Desktop,
+  DeviceMobile,
   LinuxLogo,
   ShieldCheck,
   WarningCircle,
@@ -28,7 +30,8 @@ interface GitHubRelease {
 }
 
 type Channel = "stable" | "alpha";
-type Platform = "windows" | "linux" | "android";
+type DeviceKind = "pc" | "phone";
+type PcOs = "windows" | "linux";
 type LinuxFormat = "appimage" | "deb" | "rpm";
 
 const CACHE_KEY = "genesis_releases_cache_v1";
@@ -72,13 +75,13 @@ function formatDate(iso: string): string {
   }
 }
 
-function detectPlatform(): Platform {
-  if (typeof navigator === "undefined") return "windows";
+function detectEnvironment(): { device: DeviceKind; pcOs: PcOs } {
+  if (typeof navigator === "undefined") return { device: "pc", pcOs: "windows" };
   const ua = navigator.userAgent.toLowerCase();
   const plat = (navigator.platform ?? "").toLowerCase();
-  if (ua.includes("android")) return "android";
-  if (ua.includes("linux") || plat.includes("linux")) return "linux";
-  return "windows";
+  if (ua.includes("android")) return { device: "phone", pcOs: "windows" };
+  if (ua.includes("linux") || plat.includes("linux")) return { device: "pc", pcOs: "linux" };
+  return { device: "pc", pcOs: "windows" };
 }
 
 function findAsset(release: GitHubRelease | null, ext: string): GitHubAsset | null {
@@ -88,7 +91,8 @@ function findAsset(release: GitHubRelease | null, ext: string): GitHubAsset | nu
 }
 
 export function ReleaseDownloader() {
-  const [platform, setPlatform] = useState<Platform>("windows");
+  const [device, setDevice] = useState<DeviceKind>("pc");
+  const [pcOs, setPcOs] = useState<PcOs>("windows");
   const [linuxFormat, setLinuxFormat] = useState<LinuxFormat>("appimage");
   const [channel, setChannel] = useState<Channel>("stable");
   const [releases, setReleases] = useState<GitHubRelease[]>([]);
@@ -97,7 +101,9 @@ export function ReleaseDownloader() {
   const [copiedSha, setCopiedSha] = useState(false);
 
   useEffect(() => {
-    setPlatform(detectPlatform());
+    const env = detectEnvironment();
+    setDevice(env.device);
+    setPcOs(env.pcOs);
 
     const load = async () => {
       try {
@@ -147,23 +153,23 @@ export function ReleaseDownloader() {
   }, [releases, channel]);
 
   const linuxMeta = LINUX_FORMATS.find((f) => f.id === linuxFormat) ?? LINUX_FORMATS[0];
+  const isWindows = device === "pc" && pcOs === "windows";
+  const isLinux = device === "pc" && pcOs === "linux";
+  const isAndroid = device === "phone";
 
-  const assetExt =
-    platform === "windows" ? ".exe" : platform === "linux" ? linuxMeta.ext : ".apk";
-  const fallbackName =
-    platform === "windows"
-      ? "yandex-music-genesis-setup.exe"
-      : platform === "linux"
-        ? linuxMeta.fallback
-        : "yandex-music-genesis-signed.apk";
+  const assetExt = isWindows ? ".exe" : isLinux ? linuxMeta.ext : ".apk";
+  const fallbackName = isWindows
+    ? "yandex-music-genesis-setup.exe"
+    : isLinux
+      ? linuxMeta.fallback
+      : "yandex-music-genesis-signed.apk";
 
   const primaryAsset = findAsset(currentRelease, assetExt);
   const primarySha = findAsset(currentRelease, `${assetExt}.sha256`);
 
-  const shaCommand =
-    platform === "windows"
-      ? `Get-FileHash .\\${primaryAsset?.name ?? fallbackName} -Algorithm SHA256`
-      : `sha256sum ${primaryAsset?.name ?? fallbackName}`;
+  const shaCommand = isWindows
+    ? `Get-FileHash .\\${primaryAsset?.name ?? fallbackName} -Algorithm SHA256`
+    : `sha256sum ${primaryAsset?.name ?? fallbackName}`;
 
   const handleCopySha = async () => {
     try {
@@ -175,12 +181,11 @@ export function ReleaseDownloader() {
     }
   };
 
-  const platformLabel =
-    platform === "windows"
-      ? "Windows"
-      : platform === "linux"
-        ? `Linux (${linuxMeta.label})`
-        : "Android";
+  const platformLabel = isWindows
+    ? "Windows"
+    : isLinux
+      ? `Linux (${linuxMeta.label})`
+      : "Android";
 
   return (
     <div className="mx-auto w-full max-w-xl">
@@ -255,49 +260,79 @@ export function ReleaseDownloader() {
           </div>
         )}
 
-        {/* 3-Platform Selector */}
-        <div className="relative mt-6 grid grid-cols-3 gap-1 rounded-2xl border border-border bg-bg/50 p-1">
+        {/* Primary Device Switcher: ПК / Телефон */}
+        <div className="relative mt-6 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-bg/50 p-1">
           <button
             type="button"
-            onClick={() => setPlatform("windows")}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition-colors ${
-              platform === "windows"
-                ? "bg-active text-fg shadow-sm"
-                : "text-muted hover:text-fg"
+            onClick={() => setDevice("pc")}
+            className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+              device === "pc" ? "bg-active text-fg shadow-sm" : "text-muted hover:text-fg"
             }`}
           >
-            <WindowsLogo className="h-4 w-4 shrink-0" weight="fill" aria-hidden="true" />
-            <span>Windows</span>
+            <Desktop className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>ПК</span>
           </button>
           <button
             type="button"
-            onClick={() => setPlatform("linux")}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition-colors ${
-              platform === "linux"
-                ? "bg-active text-fg shadow-sm"
-                : "text-muted hover:text-fg"
+            onClick={() => setDevice("phone")}
+            className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+              device === "phone" ? "bg-active text-fg shadow-sm" : "text-muted hover:text-fg"
             }`}
           >
-            <LinuxLogo className="h-4 w-4 shrink-0" weight="fill" aria-hidden="true" />
-            <span>Linux</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setPlatform("android")}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition-colors ${
-              platform === "android"
-                ? "bg-active text-fg shadow-sm"
-                : "text-muted hover:text-fg"
-            }`}
-          >
-            <AndroidLogo className="h-4 w-4 shrink-0" weight="fill" aria-hidden="true" />
-            <span>Android</span>
+            <DeviceMobile className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Телефон</span>
           </button>
         </div>
 
+        {/* OS Selector under ПК / Телефон */}
+        {device === "pc" ? (
+          <div className="relative mt-2.5 grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPcOs("windows")}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                pcOs === "windows"
+                  ? "border-border-strong bg-active/80 text-fg"
+                  : "border-border bg-bg/40 text-muted hover:border-border-strong hover:text-fg"
+              }`}
+            >
+              <WindowsLogo className="h-4 w-4 shrink-0" weight="fill" aria-hidden="true" />
+              <span>Windows</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPcOs("linux")}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                pcOs === "linux"
+                  ? "border-border-strong bg-active/80 text-fg"
+                  : "border-border bg-bg/40 text-muted hover:border-border-strong hover:text-fg"
+              }`}
+            >
+              <LinuxLogo className="h-4 w-4 shrink-0" weight="fill" aria-hidden="true" />
+              <span>Linux</span>
+            </button>
+          </div>
+        ) : (
+          <div className="relative mt-2.5 grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-active/80 px-3 py-2 text-xs font-semibold text-fg"
+            >
+              <AndroidLogo className="h-4 w-4 shrink-0" weight="fill" aria-hidden="true" />
+              <span>Android</span>
+            </button>
+            <span
+              aria-disabled="true"
+              className="inline-flex cursor-not-allowed items-center justify-center rounded-xl border border-border/60 bg-bg/25 px-3 py-2 text-xs font-medium text-subtle"
+            >
+              iOS (пока нет)
+            </span>
+          </div>
+        )}
+
         {/* Linux Format Switcher */}
-        {platform === "linux" && (
-          <div className="relative mt-3 grid grid-cols-3 gap-1.5">
+        {isLinux && (
+          <div className="relative mt-2.5 grid grid-cols-3 gap-1.5">
             {LINUX_FORMATS.map((fmt) => {
               const asset = findAsset(currentRelease, fmt.ext);
               const active = linuxFormat === fmt.id;
@@ -333,15 +368,9 @@ export function ReleaseDownloader() {
             rel={primaryAsset ? undefined : "noopener noreferrer"}
             className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-accent px-4 text-xs font-bold text-accent-fg shadow-lg transition-opacity hover:opacity-90 active:opacity-80 sm:gap-2.5 sm:px-6 sm:text-sm"
           >
-            {platform === "windows" && (
-              <WindowsLogo className="h-5 w-5" weight="fill" aria-hidden="true" />
-            )}
-            {platform === "linux" && (
-              <LinuxLogo className="h-5 w-5" weight="fill" aria-hidden="true" />
-            )}
-            {platform === "android" && (
-              <AndroidLogo className="h-5 w-5" weight="fill" aria-hidden="true" />
-            )}
+            {isWindows && <WindowsLogo className="h-5 w-5" weight="fill" aria-hidden="true" />}
+            {isLinux && <LinuxLogo className="h-5 w-5" weight="fill" aria-hidden="true" />}
+            {isAndroid && <AndroidLogo className="h-5 w-5" weight="fill" aria-hidden="true" />}
             <span>
               {primaryAsset
                 ? `Скачать для ${platformLabel}`
@@ -387,7 +416,7 @@ export function ReleaseDownloader() {
             </div>
           </div>
 
-          {platform === "linux" && (
+          {isLinux && (
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-[11px] leading-relaxed text-fg/90">
               <WarningCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
               <span>
